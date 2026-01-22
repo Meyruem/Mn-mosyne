@@ -91,12 +91,12 @@
     #sankey-container {
         padding: 10px;
     }
-    
+
     #sankey-legend {
         gap: 10px;
         padding: 10px;
     }
-    
+
     .legend-text {
         font-size: 11px;
     }
@@ -107,16 +107,16 @@
 {% block content %}
 <div class="container mx-auto px-4 py-8">
     {% if not year or not department %}
-        <!-- Message de sélection requise -->
+        <!-- Message de sélection requise (sans /cohorts) -->
         <div class="text-center py-12">
             <div class="bg-yellow-600/20 border border-yellow-600/50 rounded-lg p-8 max-w-md mx-auto">
                 <span class="text-yellow-400 text-4xl mb-4 block">⚠️</span>
                 <h2 class="text-[#F5F5F5] text-xl font-bold mb-4">Paramètres manquants</h2>
                 <p class="text-[#F5F5F5] opacity-80 mb-6">
-                    Veuillez choisir une année et une formation pour afficher le diagramme Sankey.
+                    Veuillez sélectionner une année et une formation depuis l’accueil.
                 </p>
-                <a href="/cohorts" class="inline-block px-6 py-3 bg-[#C4B89B] text-[#2B3E5F] rounded-lg hover:opacity-90 transition-opacity">
-                    📊 Choisir une cohorte
+                <a href="/" class="inline-block px-6 py-3 bg-[#C4B89B] text-[#2B3E5F] rounded-lg hover:opacity-90 transition-opacity">
+                    🏠 Retour à l’accueil
                 </a>
             </div>
         </div>
@@ -202,14 +202,11 @@
                 {% endif %}
             </div>
 
-            <!-- Actions -->
+            <!-- Actions (sans /cohorts) -->
             <div class="flex justify-center gap-4">
                 <button onclick="loadSankeyData()" class="px-6 py-3 bg-[#C4B89B] text-[#2B3E5F] rounded-lg hover:opacity-90 transition-opacity">
                     🔄 Actualiser
                 </button>
-                <a href="/cohorts" class="px-6 py-3 bg-[#2B3E5F] text-[#C4B89B] rounded-lg hover:opacity-90 transition-opacity">
-                    📊 Changer de cohorte
-                </a>
             </div>
         </div>
     {% endif %}
@@ -224,60 +221,48 @@ const department = "{{ department }}";
 
 // Couleurs par décision
 const DECISION_COLORS = {
-    'ADM': '#10B981',    // vert
-    'AJ': '#F59E0B',     // orange/rouge  
-    'CMP': '#EAB308',    // jaune
-    'ADSUP': '#8B5CF6',  // violet
-    'ADJ': '#3B82F6',    // bleu
-    'ATJ': '#6B7280',    // gris
-    'RED': '#EF4444',    // rouge
-    'NAR': '#EC4899',    // rose
-    'PASD': '#F97316',   // orange
-    'DEF': '#6B7280'     // gris
+    'ADM': '#10B981',
+    'AJ': '#F59E0B',
+    'CMP': '#EAB308',
+    'ADSUP': '#8B5CF6',
+    'ADJ': '#3B82F6',
+    'ATJ': '#6B7280',
+    'RED': '#EF4444',
+    'NAR': '#EC4899',
+    'PASD': '#F97316',
+    'DEF': '#6B7280'
 };
 
 // Tooltip
 let tooltip = null;
 
 document.addEventListener('DOMContentLoaded', function() {
-    // Initialiser le tooltip
     tooltip = d3.select('body').append('div')
         .attr('class', 'sankey-tooltip')
         .style('opacity', 0);
-    
-    // Charger les données
+
     loadSankeyData();
 });
 
 function loadSankeyData() {
-    // Debug logs
     console.log("=== LOAD SANKEY DATA ===");
     console.log("year", year, "department", department);
-    
-    // Vérifier si les paramètres sont présents
+
     if (!year || !department || year === '' || department === '') {
         console.log("Paramètres manquants, pas d'appel API");
         return;
     }
-    
-    // Afficher l'état de chargement
+
     document.getElementById('loadingState').classList.remove('hidden');
     document.getElementById('errorMessage').classList.add('hidden');
     document.getElementById('mainContent').classList.add('hidden');
-    
-    // Appeler l'API pour générer les données Sankey
+
     fetch(`/consultation/api/sankey?year=${encodeURIComponent(year)}&department=${encodeURIComponent(department)}`)
         .then(response => response.json())
         .then(data => {
-            console.log("=== RÉPONSE JSON REÇUE ===");
-            console.log("JSON:", data);
-            console.log("total:", data.total);
-            console.log("indicateurs:", data.indicateurs);
-            console.log("sankey:", data.sankey);
-            
-            if (data.error) {
-                throw new Error(data.error);
-            }
+            console.log("=== RÉPONSE JSON REÇUE ===", data);
+
+            if (data.error) throw new Error(data.error);
             renderSankeyDiagram(data);
         })
         .catch(error => {
@@ -290,61 +275,37 @@ function showError(message) {
     document.getElementById('loadingState').classList.add('hidden');
     document.getElementById('errorMessage').classList.remove('hidden');
     document.getElementById('mainContent').classList.add('hidden');
-    
+
     const errorText = document.getElementById('errorText');
-    if (errorText) {
-        errorText.textContent = message;
-    }
+    if (errorText) errorText.textContent = message;
 }
 
 function renderSankeyDiagram(data) {
     document.getElementById('loadingState').classList.add('hidden');
     document.getElementById('errorMessage').classList.add('hidden');
     document.getElementById('mainContent').classList.remove('hidden');
-    
-    // Mettre à jour les indicateurs
+
     updateIndicators(data);
-    
-    // Créer le diagramme Sankey
     createSankeyDiagram(data);
 }
 
 function createSankeyDiagram(data) {
     console.log("=== CREATE SANKEY DIAGRAM ===");
-    console.log("Data reçue:", data);
-    
-    // Vérifier si D3 et d3-sankey sont chargés
+
     if (typeof d3 === 'undefined' || typeof d3.sankey === 'undefined') {
         console.error('D3.js ou d3-sankey n\'est pas chargé');
         showError('Erreur de chargement des librairies D3.js');
         return;
     }
-    
+
     const container = document.getElementById('sankey-svg');
-    if (!container) {
-        console.error('Container #sankey-svg non trouvé');
-        return;
-    }
-    
-    console.log('Container trouvé:', container);
-    console.log('Container dimensions:', {
-        offsetWidth: container.offsetWidth,
-        offsetHeight: container.offsetHeight
-    });
-    
-    // Vider le conteneur
+    if (!container) return;
+
     container.innerHTML = '';
-    
-    // Préparer les données pour d3-sankey
+
     const sankeyData = prepareSankeyData(data);
-    console.log("=== DONNÉES PRÉPARÉES ===");
-    console.log("Nodes:", sankeyData.nodes);
-    console.log("Links:", sankeyData.links);
-    console.log("Nombre de nodes:", sankeyData.nodes.length);
-    console.log("Nombre de links:", sankeyData.links.length);
-    
+
     if (!sankeyData.nodes.length || !sankeyData.links.length) {
-        console.log('Pas de données à afficher - fallback debug');
         container.innerHTML = `
             <div class="text-center text-[#F5F5F5] opacity-60 py-8">
                 <h3 class="text-xl font-bold mb-4">Aucune donnée à afficher</h3>
@@ -356,21 +317,14 @@ function createSankeyDiagram(data) {
         `;
         return;
     }
-    
-    // Utiliser le container parent pour la largeur
+
     const parentContainer = document.getElementById('sankey-container');
     const containerWidth = parentContainer ? parentContainer.offsetWidth : 800;
-    
-    console.log('Container parent width:', containerWidth);
-    
-    // Configuration du diagramme simplifié
+
     const margin = {top: 40, right: 150, bottom: 40, left: 150};
     const width = Math.max(600, containerWidth - margin.left - margin.right);
     const height = 400;
-    
-    console.log('Dimensions calculées:', {width, height});
-    
-    // Créer le SVG
+
     const svg = d3.select('#sankey-svg')
         .append('svg')
         .attr('id', 'sankey-svg-main')
@@ -378,24 +332,16 @@ function createSankeyDiagram(data) {
         .attr('height', height + margin.top + margin.bottom)
         .append('g')
         .attr('transform', `translate(${margin.left},${margin.top})`);
-    
-    console.log('SVG créé:', svg);
-    
-    // Créer le layout Sankey simple
+
     const sankey = d3.sankey()
-        .nodeWidth(30)        // Largeur fixe des nœuds
-        .nodePadding(25)      // Espacement vertical entre les nœuds
+        .nodeWidth(30)
+        .nodePadding(25)
         .extent([[0, 0], [width, height]]);
-    
-    // Générer le diagramme
+
     requestAnimationFrame(() => {
-        console.log('Génération du diagramme...');
         sankey(sankeyData);
-        
-        console.log('Diagramme généré:', sankeyData);
-        
-        // Dessiner les liens simples
-        const link = svg.append('g')
+
+        svg.append('g')
             .selectAll('.link')
             .data(sankeyData.links)
             .enter().append('path')
@@ -405,66 +351,39 @@ function createSankeyDiagram(data) {
             .attr('stroke-width', d => Math.max(3, d.width))
             .attr('fill', 'none')
             .style('stroke-opacity', 0.7);
-        
-        console.log('Liens créés:', link.size());
-        
-        // Dessiner les nœuds simples
+
         const node = svg.append('g')
             .selectAll('.node')
             .data(sankeyData.nodes)
             .enter().append('g')
             .attr('class', 'node')
             .attr('transform', d => `translate(${d.x0},${d.y0})`);
-        
-        console.log('Nœuds créés:', node.size());
-        
-        // Ajouter les rectangles pour les nœuds
+
         node.append('rect')
             .attr('height', d => d.y1 - d.y0)
             .attr('width', sankey.nodeWidth())
             .attr('fill', d => {
-                // Couleur différente pour le nœud Total
                 if (d.name === 'Total') return '#1F2937';
-                // Couleur basée sur la première décision qui pointe vers ce nœud
                 const firstLink = sankeyData.links.find(link => link.target === d);
-                return firstLink ? DECISION_COLORS[firstLink.decision] || '#6B7280' : '#6B7280';
+                return firstLink ? (DECISION_COLORS[firstLink.decision] || '#6B7280') : '#6B7280';
             })
             .attr('stroke', '#374151')
             .attr('stroke-width', 1);
-        
-        // Ajouter le texte simple : nom + valeur
+
         node.append('text')
-            .attr('x', d => d.x0 < width / 2 ? sankey.nodeWidth() + 10 : -10) // Texte à droite pour Total, à gauche pour décisions
+            .attr('x', d => d.x0 < width / 2 ? sankey.nodeWidth() + 10 : -10)
             .attr('y', d => (d.y1 - d.y0) / 2)
             .attr('dy', '0.35em')
-            .attr('text-anchor', d => d.x0 < width / 2 ? 'start' : 'end') // Alignement du texte
+            .attr('text-anchor', d => d.x0 < width / 2 ? 'start' : 'end')
             .attr('fill', '#F5F5F5')
             .attr('font-size', '14px')
             .attr('font-weight', '600')
             .text(d => {
-                if (d.name === 'Total') {
-                    return `Total: ${formatNumber(d.value)}`;
-                }
-                // Afficher le libellé complet pour les décisions
+                if (d.name === 'Total') return `Total: ${formatNumber(d.value)}`;
                 const decisionCode = getDecisionFromTarget(d.name);
                 return `${getDecisionLabel(decisionCode)}: ${formatNumber(d.value)}`;
             });
-        
-        // Vérifier le DOM
-        setTimeout(() => {
-            const svgElement = document.getElementById('sankey-svg-main');
-            if (svgElement) {
-                const links = svgElement.querySelectorAll('path.link');
-                const nodes = svgElement.querySelectorAll('g.node');
-                console.log('=== VÉRIFICATION DOM ===');
-                console.log('SVG trouvé:', svgElement);
-                console.log('Nombre de liens dans DOM:', links.length);
-                console.log('Nombre de nœuds dans DOM:', nodes.length);
-                console.log('Contenu SVG:', svgElement.innerHTML.substring(0, 200) + '...');
-            }
-        }, 100);
-        
-        // Créer la légende simple
+
         createLegend(sankeyData.links);
     });
 }
@@ -473,40 +392,26 @@ function prepareSankeyData(data) {
     const nodes = [];
     const links = [];
     const nodeMap = new Map();
-    
-    // Vérifier si les données sont valides
+
     if (!data || !data.sankey || data.sankey.length === 0) {
-        console.log('prepareSankeyData: données invalides ou vides');
         return {nodes: [], links: []};
     }
-    
-    // Créer le nœud source unique : Total
+
     const totalNode = {name: 'Total', value: data.total || 0};
     nodes.push(totalNode);
     nodeMap.set('Total', 0);
-    
-    // Traiter uniquement les flux Total → Décisions
-    const sankeyFlows = data.sankey || [];
-    
-    sankeyFlows.forEach((flow, index) => {
-        // Uniquement les flux qui partent de Total
+
+    (data.sankey || []).forEach(flow => {
         const targetName = flow.target || flow.to;
         const sourceName = flow.source || 'Total';
-        
-        // Ignorer les flux qui ne partent pas de Total
-        if (sourceName !== 'Total') {
-            console.log(`Ignoré: flux de ${sourceName} vers ${targetName} (ne part pas de Total)`);
-            return;
-        }
-        
-        // Ajouter le nœud cible s'il n'existe pas
+
+        if (sourceName !== 'Total') return;
+
         if (!nodeMap.has(targetName)) {
-            const targetNode = {name: targetName, value: flow.value};
-            nodes.push(targetNode);
+            nodes.push({name: targetName, value: flow.value});
             nodeMap.set(targetName, nodes.length - 1);
         }
-        
-        // Ajouter le lien simple Total → Décision
+
         links.push({
             source: nodeMap.get('Total'),
             target: nodeMap.get(targetName),
@@ -514,35 +419,28 @@ function prepareSankeyData(data) {
             decision: getDecisionFromTarget(targetName)
         });
     });
-    
-    console.log(`prepareSankeyData: ${nodes.length} nœuds, ${links.length} liens créés`);
+
     return {nodes, links};
 }
 
 function getDecisionFromTarget(targetName) {
-    // Mapper les noms de cibles vers les codes de décision
     const mapping = {
         'Admis': 'ADM',
-        'Ajourné': 'AJ', 
+        'Ajourné': 'AJ',
         'Complémentaire': 'CMP',
         'Défaillant': 'DEF',
         'Redoublement': 'RED',
         'Non admis réorienté': 'NAR',
         'Passage partiel': 'PASD',
-        'REDOUBLANT': 'RED',
-        'REORIENTATION': 'NAR',
-        'AJOURNE_SPECIAL': 'AJ',
-        'Abandon': 'NAR',
         'Admission supérieure': 'ADSUP',
         'Admis jury': 'ADJ',
         'Démission': 'DEM',
-        'Abandon long': 'ABL'
+        'Abandon long': 'ABL',
+        'Abandon': 'ABAN'
     };
-    
     return mapping[targetName] || 'UNKNOWN';
 }
 
-// Mapper les codes vers les libellés complets
 function getDecisionLabel(code) {
     const labels = {
         'ADM': 'Admis (ADM)',
@@ -555,78 +453,70 @@ function getDecisionLabel(code) {
         'DEM': 'Démission (DEM)',
         'DEF': 'Défaillant (DEF)',
         'ABL': 'Abandon long (ABL)',
-        'ABAN': 'Abandon (ABAN)'
+        'ABAN': 'Abandon (ABAN)',
+        'CMP': 'Complémentaire (CMP)'
     };
-    
     return labels[code] || code;
 }
 
 function createLegend(links) {
     const legendContainer = document.getElementById('sankey-legend');
     if (!legendContainer) return;
-    
-    // Extraire les décisions uniques présentes dans les liens
+
     const decisionsPresent = new Set();
     links.forEach(link => {
-        if (link.decision && link.decision !== 'UNKNOWN') {
-            decisionsPresent.add(link.decision);
-        }
+        if (link.decision && link.decision !== 'UNKNOWN') decisionsPresent.add(link.decision);
     });
-    
-    // Vider la légende
+
     legendContainer.innerHTML = '';
-    
-    // Titre de la légende
+
+    if (decisionsPresent.size === 0) {
+        legendContainer.innerHTML = '<div class="text-[#F5F5F5] opacity-60 text-center text-sm">Aucune décision à afficher</div>';
+        return;
+    }
+
     const title = document.createElement('div');
-    title.className = 'text-[#C4B89B] text-sm font-semibold mb-3 text-center';
+    title.className = 'text-[#C4B89B] text-sm font-semibold mb-3 text-center w-full';
     title.textContent = 'Décisions';
     legendContainer.appendChild(title);
-    
-    // Créer les éléments de légende simples
+
     decisionsPresent.forEach(decision => {
         const legendItem = document.createElement('div');
         legendItem.className = 'flex items-center gap-2 mb-2';
-        
+
         const colorBox = document.createElement('div');
         colorBox.className = 'w-4 h-4 rounded';
         colorBox.style.backgroundColor = DECISION_COLORS[decision] || '#6B7280';
-        
+
         const labelText = document.createElement('span');
         labelText.className = 'text-[#F5F5F5] text-sm';
-        labelText.textContent = getDecisionLabel(decision); // Utiliser le libellé complet
-        
+        labelText.textContent = getDecisionLabel(decision);
+
         legendItem.appendChild(colorBox);
         legendItem.appendChild(labelText);
         legendContainer.appendChild(legendItem);
     });
-    
-    // Si aucune décision, afficher un message
-    if (decisionsPresent.size === 0) {
-        legendContainer.innerHTML = '<div class="text-[#F5F5F5] opacity-60 text-center text-sm">Aucune décision à afficher</div>';
-    }
 }
 
 function updateIndicators(data) {
     const total = data.total || 0;
     const indicateurs = data.indicateurs || {};
-    
-    // Mettre à jour le total
+
     const totalElement = document.getElementById('indicator-total');
     if (totalElement) {
         totalElement.textContent = formatNumber(total);
         totalElement.classList.add('animate-pulse');
         setTimeout(() => totalElement.classList.remove('animate-pulse'), 1000);
     }
-    
-    // Mettre à jour les indicateurs spécifiques
+
     const indicatorElements = {
         'ADM': document.getElementById('indicator-adm'),
         'AJ': document.getElementById('indicator-aj'),
         'PASD': document.getElementById('indicator-pasd')
     };
-    
+
     let autres = total;
-    
+
     Object.entries(indicateurs).forEach(([key, value]) => {
         const element = indicatorElements[key];
         if (element) {
@@ -636,8 +526,7 @@ function updateIndicators(data) {
             autres -= value;
         }
     });
-    
-    // Mettre à jour "Autres"
+
     const autresElement = document.getElementById('indicator-autres');
     if (autresElement) {
         autresElement.textContent = formatNumber(Math.max(0, autres));

@@ -85,12 +85,21 @@ def dashboard():
 def synchroniser():
     """Lance la synchronisation avec l'API SCODOC"""
     try:
+        # DIAGNOSTIC
+        print("=== DIAGNOSTIC SYNCHRONISATION ===")
+        print(f"admin_service.__class__: {admin_service.__class__}")
+        print(f"admin_service.__class__.__module__: {admin_service.__class__.__module__}")
+        print(f"hasattr(admin_service, 'synchroniser_avec_scodoc'): {hasattr(admin_service, 'synchroniser_avec_scodoc')}")
+        
         resultat = admin_service.synchroniser_avec_scodoc()
+        print(f"Résultat synchronisation: {resultat}")
+        
         if resultat.get('success'):
-            flash('Synchronisation terminée avec succès !', 'success')
+            flash(resultat.get('message', 'Synchronisation terminée avec succès !'), 'success')
         else:
             flash(resultat.get('message', 'Erreur lors de la synchronisation'), 'error')
     except Exception as e:
+        print(f"Exception synchronisation: {e}")
         flash(f'Erreur lors de la synchronisation: {str(e)}', 'error')
 
     return redirect(url_for('administration.dashboard'))

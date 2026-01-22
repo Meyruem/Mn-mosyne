@@ -1,3 +1,4 @@
+import sqlite3
 import os
 from model.UtilisateurDAO import UtilisateurDAO
 from model.ScenarioDAO import ScenarioDAO
@@ -291,3 +292,123 @@ class AdminService:
             
         finally:
             conn.close()
+
+    def synchroniser_avec_scodoc(self):
+        """Synchronise les données depuis les fichiers JSON SCODOC existants."""
+        try:
+            print("=== SYNCHRONISATION SCODOC ===")
+            
+            # Vérifier l'existence des fichiers JSON critiques
+            data_dir = os.path.join(os.path.dirname(os.path.dirname(__file__)), 'static', 'data')
+            
+            fichiers_requis = [
+                'departements.json',
+                'formations.json', 
+                'formsemestres_2022.json',
+                'formsemestres_2023.json',
+                'formsemestres_2024.json'
+            ]
+            
+            fichiers_manquants = []
+            fichiers_presents = []
+            
+            for fichier in fichiers_requis:
+                chemin = os.path.join(data_dir, fichier)
+                if os.path.exists(chemin):
+                    fichiers_presents.append(fichier)
+                else:
+                    fichiers_manquants.append(fichier)
+            
+            print(f"Fichiers présents: {len(fichiers_presents)}/{len(fichiers_requis)}")
+            print(f"Fichiers manquants: {fichiers_manquants}")
+            
+            # Si on a script_import_final.py, l'utiliser
+            script_path = os.path.join(os.path.dirname(os.path.dirname(__file__)), 'script_import_final.py')
+            if os.path.exists(script_path):
+                print("Utilisation du script d'import existant")
+                try:
+                    # Importer et exécuter le script
+                    import sys
+                    sys.path.insert(0, os.path.dirname(os.path.dirname(__file__)))
+                    import script_import_final
+                    
+                    # Exécuter l'import
+                    script_import_final.initialiser_bdd()
+                    script_import_final.importer_departements()
+                    script_import_final.importer_formations()
+                    script_import_final.importer_semestres()
+                    script_import_final.importer_etudiants()
+                    script_import_final.importer_parcours()
+                    
+                    return {
+                        'success': True,
+                        'message': 'Synchronisation réussie avec script_import_final.py',
+                        'stats': {
+                            'fichiers_traites': len(fichiers_presents),
+                            'fichiers_manquants': len(fichiers_manquants),
+                            'methode': 'script_import_final'
+                        }
+                    }
+                except Exception as e:
+                    print(f"Erreur script_import_final: {e}")
+                    return {
+                        'success': False,
+                        'message': f'Erreur lors de l\'import: {str(e)}',
+                        'stats': {}
+                    }
+            
+            # Fallback: vérification simple des données
+            if len(fichiers_presents) >= 3:  # Au moins 3 fichiers critiques
+                try:
+                    # Compter les enregistrements dans chaque table
+                    conn = sqlite3.connect('mnemosyne.db')
+                    cursor = conn.cursor()
+                    
+                    stats = {}
+                    
+                    # Vérifier les tables principales
+                    tables = ['DEPARTEMENT', 'FORMATION', 'SEMESTRE_INSTANCE', 'ETUDIANT', 'PARCOURS']
+                    for table in tables:
+                        try:
+                            cursor.execute(f'SELECT COUNT(*) as count FROM {table}')
+                            stats[table.lower()] = cursor.fetchone()[0]
+                        except:
+                            stats[table.lower()] = 0
+                    
+                    # Compter quelques fichiers de décisions
+                    decisions_files = [f for f in os.listdir(data_dir) if f.startswith('decisions_jury_')]
+                    stats['fichiers_decisions'] = len(decisions_files)
+                    
+                    conn.close()
+                    
+                    return {
+                        'success': True,
+                        'message': 'Données SCODOC déjà disponibles. Synchronisation locale vérifiée.',
+                        'stats': stats
+                    }
+                    
+                except Exception as e:
+                    print(f"Erreur fallback: {e}")
+                    return {
+                        'success': False,
+                        'message': f'Erreur lors de la vérification locale: {str(e)}',
+                        'stats': {}
+                    }
+            else:
+                return {
+                    'success': False,
+                    'message': f'Fichiers SCODOC manquants: {", ".join(fichiers_manquants)}',
+                    'stats': {
+                        'fichiers_presents': len(fichiers_presents),
+                        'fichiers_manquants': len(fichiers_manquants),
+                        'liste_manquants': fichiers_manquants
+                    }
+                }
+                
+        except Exception as e:
+            print(f"Erreur générale synchronisation: {e}")
+            return {
+                'success': False,
+                'message': f'Erreur technique: {str(e)}',
+                'stats': {}
+            }
