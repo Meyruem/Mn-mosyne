@@ -235,6 +235,66 @@ class AdminService:
                 'error': f'Erreur technique: {str(e)}'
             }
     
+    def addUser(self, username, password, role='admin'):
+        """Ajoute un nouvel utilisateur avec validation et sécurité"""
+        try:
+            # Validation des entrées
+            if not username or not username.strip():
+                return {
+                    'success': False,
+                    'error': 'Le nom d\'utilisateur ne peut pas être vide'
+                }
+            
+            if not password or not password.strip():
+                return {
+                    'success': False,
+                    'error': 'Le mot de passe ne peut pas être vide'
+                }
+            
+            # Nettoyage des données
+            username = username.strip()
+            password = password.strip()
+            role = role.strip() if role else 'admin'
+            
+            # Appel au DAO pour créer l'utilisateur
+            result = self.dao.createUser(username, password, role)
+            
+            # Gestion des réponses
+            if isinstance(result, dict):
+                if result.get('success'):
+                    print(f"✅ Utilisateur {username} créé avec succès")
+                    return {
+                        'success': True,
+                        'message': 'Utilisateur créé avec succès'
+                    }
+                else:
+                    print(f"❌ Échec création utilisateur {username}: {result.get('error', 'Erreur inconnue')}")
+                    return {
+                        'success': False,
+                        'error': result.get('error', 'Erreur lors de la création de l\'utilisateur')
+                    }
+            else:
+                # Cas où le DAO retourne juste True/False
+                if result:
+                    print(f"✅ Utilisateur {username} créé avec succès")
+                    return {
+                        'success': True,
+                        'message': 'Utilisateur créé avec succès'
+                    }
+                else:
+                    print(f"❌ Échec création utilisateur {username}")
+                    return {
+                        'success': False,
+                        'error': 'Ce nom d\'utilisateur existe déjà'
+                    }
+                    
+        except Exception as e:
+            print(f"❌ Erreur technique lors de la création de l'utilisateur: {e}")
+            return {
+                'success': False,
+                'error': f'Erreur technique: {str(e)}'
+            }
+    
     def get_stats_dashboard(self):
         # Récupère les stats du dashboard
         import sqlite3
