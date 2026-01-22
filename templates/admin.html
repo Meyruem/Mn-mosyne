@@ -57,22 +57,13 @@
             <div class="flex flex-wrap gap-3">
                 <form method="POST" action="{{ url_for('administration.synchroniser') }}">
                     <button 
-                        id="syncButton"
                         type="submit"
                         class="btn btn-primary"
                     >
-                        <span class="text-[#2B3E5F]">🔄</span>
+                        <span class="text-[#F5F5F5]">🔄</span>
                         Synchroniser maintenant
                     </button>
                 </form>
-
-                <a 
-                    href="{{ url_for('sankey') }}"
-                    class="btn btn-secondary"
-                >
-                    <span class="text-[#F5F5F5]">📊</span>
-                    Actualiser Sankey
-                </a>
             </div>
         </div>
     </section>
