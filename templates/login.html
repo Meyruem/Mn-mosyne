@@ -1,0 +1,92 @@
+{% extends "layout.html" %}
+
+{% block title %}Mnémosyne - Connexion{% endblock %}
+
+{% block content %}
+<div class="min-h-[80vh] flex items-center justify-center px-4">
+    <div class="w-full max-w-[500px] p-8 bg-[#1F2D44] border-2 border-[#C4B89B] rounded-[15px]">
+        <h1 class="text-[#F5F5F5] text-center mb-8 text-2xl font-bold">Connexion</h1>
+        
+        {% with messages = get_flashed_messages(with_categories=true) %}
+            {% if messages %}
+                <div class="space-y-3 mb-6">
+                    {% for category, message in messages %}
+                        {% if category == 'error' %}
+                        <div class="bg-red-600/20 border border-red-600/50 rounded-lg p-4 text-red-400">
+                            <span class="text-red-400">⚠️</span>
+                            {{ message }}
+                        </div>
+                        {% elif category == 'success' %}
+                        <div class="bg-green-600/20 border border-green-600/50 rounded-lg p-4 text-green-400">
+                            <span class="text-green-400">✅</span>
+                            {{ message }}
+                        </div>
+                        {% else %}
+                        <div class="bg-yellow-600/20 border border-yellow-600/50 rounded-lg p-4 text-yellow-400">
+                            <span class="text-yellow-400">ℹ️</span>
+                            {{ message }}
+                        </div>
+                        {% endif %}
+                    {% endfor %}
+                </div>
+            {% endif %}
+        {% endwith %}
+        
+        <form method="POST" action="{{ url_for('administration.login') }}" class="space-y-6">
+            <div>
+                <label for="username" class="block text-[#F5F5F5] mb-2 font-medium">
+                    Nom d'utilisateur
+                </label>
+                <input
+                    type="text"
+                    id="username"
+                    name="username"
+                    placeholder="Entrez votre nom d'utilisateur"
+                    class="form-input"
+                    required
+                />
+            </div>
+
+            <div>
+                <label for="password" class="block text-[#F5F5F5] mb-2 font-medium">
+                    Mot de passe
+                </label>
+                <input
+                    type="password"
+                    id="password"
+                    name="password"
+                    placeholder="Entrez votre mot de passe"
+                    class="form-input"
+                    required
+                />
+            </div>
+
+            <button 
+                type="submit"
+                class="w-full py-3 bg-[#C4B89B] text-[#2B3E5F] rounded-lg font-semibold hover:opacity-90 transition-opacity cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed"
+                id="loginButton"
+            >
+                Se connecter
+            </button>
+        </form>
+        
+        <div class="text-center mt-6">
+            <p class="text-[#F5F5F5] opacity-80">
+                Pas encore de compte ? 
+                <a href="mailto:admin@mnemosyne.fr" class="text-[#C4B89B] hover:underline ml-1">
+                    Contactez l'administrateur
+                </a>
+            </p>
+        </div>
+        
+        <!-- Informations de test -->
+        <div class="mt-8 p-4 bg-[#2B3E5F]/50 rounded-lg border border-[#C4B89B]/30">
+            <p class="text-[#F5F5F5] text-sm opacity-80 text-center">
+                <strong>Accès de démonstration :</strong><br>
+                Utilisateur : admin<br>
+                Mot de passe : admin
+            </p>
+        </div>
+    </div>
+</div>
+{% endblock %}

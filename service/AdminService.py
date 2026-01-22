@@ -1,0 +1,293 @@
+import os
+from model.UtilisateurDAO import UtilisateurDAO
+from model.ScenarioDAO import ScenarioDAO
+
+class AdminService:
+    # Service pour gérer les admins et stats
+    
+    def __init__(self):
+        self.dao = UtilisateurDAO()  # Initialise le DAO utilisateur
+        self.scenario_dao = ScenarioDAO()
+
+    def verifyUser(self, username, password):
+        # Vérifie les identifiants via DAO
+        user = self.dao.verifyUser(username, password)
+        return user is not None
+
+    def getAllUsers(self):
+        """Récupère tous les utilisateurs depuis la BDD."""
+        return self.dao.getAllUsers()
+
+    def get_liste_scenarii(self):
+        """Récupère la liste des scénarios"""
+        try:
+            print(f" Récupération des scénarios")
+            return self.scenario_dao.findAll()
+        except Exception as e:
+            print(f"❌ Erreur récupération scénarios: {e}")
+            return []
+
+    def ajouter_scenario(self, formation, annee, niveau_source, destination, decision):
+        """Crée un nouveau scénario persisté avec validation stricte."""
+        print("=== AJOUTER SCENARIO (persisté) ===")
+
+        departements_autorises = ['CJ', 'GEA', 'GEII', 'INFO', 'RT', 'STID']
+        niveaux_autorises = ['BUT1', 'BUT2', 'BUT3']
+        destinations_autorisees = ['BUT2', 'BUT3', 'DIPLOME', 'ABANDON']
+        decisions_autorisees = ['ADM', 'AJ', 'PASD', 'RED', 'NAR', 'ADJ', 'ADSUP', 'DEM', 'DEF', 'ABL', 'ABAN']
+
+        errors = []
+
+        formation = (formation or '').strip()
+        annee = (annee or '').strip()
+        niveau_source = (niveau_source or '').strip()
+        destination = (destination or '').strip()
+        decision = (decision or '').strip()
+
+        if not formation:
+            errors.append('La formation est obligatoire')
+        elif formation not in departements_autorises:
+            errors.append('La formation doit être: ' + ', '.join(departements_autorises))
+
+        if not annee:
+            errors.append('L\'année est obligatoire')
+        else:
+            # Format attendu: 2023/2024 (on accepte aussi 2023)
+            if '/' in annee:
+                parts = annee.split('/')
+                if len(parts) != 2 or not parts[0].isdigit() or not parts[1].isdigit() or int(parts[1]) != int(parts[0]) + 1:
+                    errors.append('Année invalide (format attendu: 2023/2024)')
+            else:
+                if not annee.isdigit():
+                    errors.append('Année invalide (format attendu: 2023/2024)')
+                else:
+                    annee = f"{annee}/{int(annee) + 1}"
+
+        if not niveau_source:
+            errors.append('Le niveau source est obligatoire')
+        elif niveau_source not in niveaux_autorises:
+            errors.append('Le niveau source doit être: ' + ', '.join(niveaux_autorises))
+
+        if not destination:
+            errors.append('La destination est obligatoire')
+        elif destination not in destinations_autorisees:
+            errors.append('La destination doit être: ' + ', '.join(destinations_autorisees))
+
+        if not decision:
+            errors.append('La décision est obligatoire')
+        elif decision not in decisions_autorisees:
+            errors.append('La décision doit être: ' + ', '.join(decisions_autorisees))
+
+        if errors:
+            return {'success': False, 'errors': errors}
+
+        try:
+            scenario = self.scenario_dao.create(
+                formation=formation,
+                annee=annee,
+                niveau_source=niveau_source,
+                destination=destination,
+                decision=decision,
+                is_active=1,
+            )
+
+            if not scenario:
+                return {'success': False, 'errors': ['Erreur lors de la création du scénario']}
+
+            return {'success': True, 'scenario': scenario}
+        except Exception as e:
+            print(f"❌ Erreur création scénario persisté: {e}")
+            return {'success': False, 'errors': [f'Erreur technique: {str(e)}']}
+
+    def supprimer_scenario_persisted(self, scenario_id):
+        """Supprime un scénario persisté."""
+        try:
+            ok = self.scenario_dao.delete(scenario_id)
+            return {'success': ok}
+        except Exception as e:
+            print(f"❌ Erreur suppression scénario: {e}")
+            return {'success': False, 'error': str(e)}
+
+    def creer_scenario(self, donnees):
+        """Crée un nouveau scénario avec validation stricte"""
+        print("=== CREER SCENARIO ===")
+
+        print(f"Données: {donnees}")
+
+        try:
+            # Validation des types et valeurs autorisées
+            errors = []
+
+            # Validation formation
+            if not donnees.get('formation') or str(donnees.get('formation')).strip() == '':
+                errors.append('La formation est obligatoire')
+            
+            # Validation niveau_source
+            niveau_source = donnees.get('niveau_source')
+            if not niveau_source or str(niveau_source).strip() == '':
+                errors.append('Le niveau source est obligatoire')
+            else:
+                niveaux_autorises = ['BUT1', 'BUT2', 'BUT3']
+                if niveau_source not in niveaux_autorises:
+                    errors.append(f'Le niveau source doit être: {", ".join(niveaux_autorises)}')
+            
+            # Validation code_scodoc
+            code_scodoc = donnees.get('code_scodoc')
+            if not code_scodoc or str(code_scodoc).strip() == '':
+                errors.append('Le code SCODOC est obligatoire')
+            else:
+                codes_autorises = ['ADM', 'AJ', 'PASD', 'RED', 'NAR', 'ADJ']
+                if code_scodoc not in codes_autorises:
+                    errors.append(f'Le code SCODOC doit être: {", ".join(codes_autorises)}')
+            
+            # Validation label_mnemosyne
+            label_mnemosyne = donnees.get('label_mnemosyne')
+            if not label_mnemosyne or str(label_mnemosyne).strip() == '':
+                errors.append('La destination est obligatoire')
+            else:
+                destinations_autorisees = ['BUT2', 'BUT3', 'DIPLOME', 'ABANDON']
+                if label_mnemosyne not in destinations_autorisees:
+                    errors.append(f'La destination doit être: {", ".join(destinations_autorisees)}')
+            
+            # Si erreurs de validation, retourner 400
+            if errors:
+                print(f"❌ Erreurs validation: {errors}")
+                return {
+                    'success': False,
+                    'error': 'Erreurs de validation',
+                    'details': errors
+                }
+            
+            # Simulation de création (pour l'instant)
+            import time
+            scenario_id = len(self.get_liste_scenarii()) + 1
+            
+            result = {
+                'success': True,
+                'message': 'Scénario créé avec succès',
+                'scenario': {
+                    'id': scenario_id,
+                    'formation': donnees.get('formation'),
+                    'niveau_source': donnees.get('niveau_source'),
+                    'code_scodoc': donnees.get('code_scodoc'),
+                    'label_mnemosyne': donnees.get('label_mnemosyne'),
+                    'created_at': time.strftime('%Y-%m-%d %H:%M:%S')
+                }
+            }
+            
+            print(f"✅ Scénario simulé créé: {scenario_id}")
+            return result
+            
+        except Exception as e:
+            print(f"❌ Erreur création scénario: {e}")
+            return {
+                'success': False,
+                'error': f'Erreur technique: {str(e)}'
+            }
+    
+    def modifier_scenario(self, scenario_id, donnees):
+        """Modifie un scénario existant"""
+        print(f"=== MODIFIER SCENARIO {scenario_id} ===")
+        # TODO: Implémenter quand la table scenarios sera créée
+        return {'success': True, 'message': 'Scénario modifié avec succès'}
+    
+    def supprimer_scenario(self, scenario_id):
+        """Supprime un scénario"""
+        print(f"=== SUPPRIMER SCENARIO {scenario_id} ===")
+        # TODO: Implémenter quand la table scenarios sera créée
+        return {'success': True, 'message': 'Scénario supprimé avec succès'}
+    
+    def get_logs_synchro(self):
+        """Récupère les logs de synchronisation"""
+        # TODO: Implémenter quand la table logs sera créée
+        return []
+    
+    def deleteUser(self, user_id):
+        """Supprime un utilisateur"""
+        try:
+            # Ne pas supprimer l'admin principal (id=1)
+            if user_id == 1:
+                return {
+                    'success': False,
+                    'error': 'Impossible de supprimer l\'administrateur principal'
+                }
+            
+            result = self.dao.deleteUser(user_id)
+            
+            if result:
+                print(f"✅ Utilisateur {user_id} supprimé")
+                return {
+                    'success': True,
+                    'message': 'Utilisateur supprimé avec succès'
+                }
+            else:
+                print(f"❌ Échec suppression utilisateur {user_id}")
+                return {
+                    'success': False,
+                    'error': 'Utilisateur non trouvé'
+                }
+                
+        except Exception as e:
+            print(f"❌ Erreur suppression utilisateur: {e}")
+            return {
+                'success': False,
+                'error': f'Erreur technique: {str(e)}'
+            }
+    
+    def get_stats_dashboard(self):
+        # Récupère les stats du dashboard
+        import sqlite3
+        conn = sqlite3.connect('mnemosyne.db')
+        conn.row_factory = sqlite3.Row  # Pour avoir des dictionnaires
+        try:
+            stats = {}
+            
+            # Vérifier si les tables existent
+            cursor = conn.execute("SELECT name FROM sqlite_master WHERE type='table'")
+            tables = [row[0] for row in cursor.fetchall()]
+            
+            # Compter les étudiants si la table existe
+            if 'ETUDIANT' in tables:
+                cursor = conn.execute('SELECT COUNT(*) as count FROM ETUDIANT')
+                stats['nb_etudiants'] = cursor.fetchone()['count']
+            elif 'etudiants' in tables:
+                cursor = conn.execute('SELECT COUNT(*) as count FROM etudiants')
+                stats['nb_etudiants'] = cursor.fetchone()['count']
+            else:
+                stats['nb_etudiants'] = 0
+            
+            # Compter les formations si la table existe
+            if 'FORMATION' in tables:
+                cursor = conn.execute('SELECT COUNT(*) as count FROM FORMATION')
+                stats['nb_formations'] = cursor.fetchone()['count']
+            else:
+                stats['nb_formations'] = 0
+            
+            # Compter les semestres si la table existe
+            if 'SEMESTRE_INSTANCE' in tables:
+                cursor = conn.execute('SELECT COUNT(*) as count FROM SEMESTRE_INSTANCE')
+                stats['nb_semestres'] = cursor.fetchone()['count']
+            else:
+                stats['nb_semestres'] = 0
+            
+            # Compter les parcours si la table existe
+            if 'parcours' in tables:
+                cursor = conn.execute('SELECT COUNT(*) as count FROM parcours')
+                stats['nb_parcours'] = cursor.fetchone()['count']
+            elif 'PARCOURS' in tables:
+                cursor = conn.execute('SELECT COUNT(*) as count FROM PARCOURS')
+                stats['nb_parcours'] = cursor.fetchone()['count']
+            else:
+                stats['nb_parcours'] = 0
+            
+            # Compter les départements si la table existe
+            if 'DEPARTEMENT' in tables:
+                cursor = conn.execute('SELECT COUNT(*) as count FROM DEPARTEMENT')
+                stats['nb_departements'] = cursor.fetchone()['count']
+            else:
+                stats['nb_departements'] = 0
+            
+            return stats
+            
+        finally:
+            conn.close()

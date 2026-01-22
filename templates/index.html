@@ -1,0 +1,122 @@
+{% extends "layout.html" %}
+
+{% block title %}Mnémosyne - Accueil{% endblock %}
+
+{% block content %}
+<div class="container mx-auto px-4">
+    <!-- Hero Section -->
+    <section class="bg-[#2B3E5F] rounded-[15px] py-20 text-center mx-auto w-[90%] max-w-[1200px] mt-8">
+        <div class="px-6">
+            <!-- Logo/Image -->
+            <div class="mb-6">
+                <img src="{{ url_for('static', filename='img/0d52dbccec2537d47c846437f66b1e3bb4de8fe9.png') }}" 
+                     alt="Logo Mnémosyne" 
+                     class="w-24 h-24 mx-auto rounded-lg">
+            </div>
+            <h1 class="text-[#F5F5F5] mb-5 text-3xl font-bold">
+                Mnémosyne – Suivi des Cohortes Étudiantes
+            </h1>
+            <p class="text-[#F5F5F5] mb-8 text-lg opacity-90">
+                Une plateforme dédiée à la gestion et au suivi des cohortes, simple et visuelle.
+            </p>
+            <a 
+                href="#selection"
+                class="inline-block px-6 py-3 bg-[#C4B89B] text-[#2B3E5F] rounded-[30px] cursor-pointer hover:opacity-90 transition-opacity font-semibold"
+            >
+                Sélectionner une cohorte
+            </a>
+        </div>
+    </section>
+
+    <!-- About Section -->
+    <section class="container mx-auto px-4 py-16">
+        <div class="max-w-4xl mx-auto text-center">
+            <div class="mb-8">
+                <img src="{{ url_for('static', filename='img/78a5ef5864137930847f32c1a8f3ce9b4fe595dd.png') }}" 
+                     alt="Illustration Mnémosyne" 
+                     class="w-48 h-48 mx-auto rounded-lg opacity-90">
+            </div>
+            <h2 class="text-[#C4B89B] text-2xl font-bold mb-6">À propos de Mnémosyne</h2>
+            <p class="text-[#F5F5F5] leading-relaxed mb-6">
+                Mnémosyne est une plateforme innovante conçue pour le suivi des cohortes étudiantes dans l'enseignement supérieur. 
+                Elle permet aux administrateurs de visualiser les parcours étudiants, d'analyser les indicateurs de réussite 
+                et de prendre des décisions éclairées pour l'accompagnement pédagogique.
+            </p>
+            <div class="grid md:grid-cols-3 gap-8 mt-12">
+                <div class="text-center">
+                    <div class="w-16 h-16 bg-[#C4B89B]/20 rounded-full flex items-center justify-center mx-auto mb-4">
+                        <span class="text-[#C4B89B] text-2xl">📊</span>
+                    </div>
+                    <h3 class="text-[#C4B89B] font-semibold mb-2">Visualisation</h3>
+                    <p class="text-[#F5F5F5] opacity-80">Diagrammes Sankey interactifs pour suivre les parcours</p>
+                </div>
+                <div class="text-center">
+                    <div class="w-16 h-16 bg-[#C4B89B]/20 rounded-full flex items-center justify-center mx-auto mb-4">
+                        <span class="text-[#C4B89B] text-2xl">📈</span>
+                    </div>
+                    <h3 class="text-[#C4B89B] font-semibold mb-2">Analyse</h3>
+                    <p class="text-[#F5F5F5] opacity-80">Indicateurs clés pour mesurer la réussite</p>
+                </div>
+                <div class="text-center">
+                    <div class="w-16 h-16 bg-[#C4B89B]/20 rounded-full flex items-center justify-center mx-auto mb-4">
+                        <span class="text-[#C4B89B] text-2xl">⚙️</span>
+                    </div>
+                    <h3 class="text-[#C4B89B] font-semibold mb-2">Administration</h3>
+                    <p class="text-[#F5F5F5] opacity-80">Gestion simplifiée des scénarios et synchronisation</p>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <!-- Formulaire de sélection -->
+    <section 
+        id="selection" 
+        class="p-8 w-[80%] max-w-[900px] my-8 mx-auto border-2 border-[#C4B89B] rounded-xl transition-all duration-300 hover:scale-[1.03] hover:shadow-[0_10px_20px_rgba(0,0,0,0.2)]"
+    >
+        <div>
+            <h2 class="text-[#F5F5F5] mb-5 text-2xl font-semibold">Sélectionner une Cohorte</h2>
+            <form id="cohortForm" method="GET" action="{{ url_for('sankey') }}" class="space-y-6">
+                <div>
+                    <label for="year" class="block text-[#F5F5F5] mb-2 font-medium">
+                        Choisir l'année :
+                    </label>
+                    <select 
+                        id="year" 
+                        name="year"
+                        class="w-full p-3 rounded-lg bg-[#1F2D44] text-[#F5F5F5] border border-[#C4B89B] focus:outline-none focus:border-[#F5F5F5] transition-colors"
+                    >
+                        <option value="2022/2023">2022/2023</option>
+                        <option value="2023/2024">2023/2024</option>
+                        <option value="2024/2025">2024/2025</option>
+                    </select>
+                </div>
+
+                <div>
+                    <label for="department" class="block text-[#F5F5F5] mb-2 font-medium">
+                        Choisir le département :
+                    </label>
+                    <select 
+                        id="department" 
+                        name="department"
+                        class="w-full p-3 rounded-lg bg-[#1F2D44] text-[#F5F5F5] border border-[#C4B89B] focus:outline-none focus:border-[#F5F5F5] transition-colors"
+                    >
+                        <option value="INFO">Informatique</option>
+                        <option value="CJ">Carrières Juridiques</option>
+                        <option value="GEA">Gestion des Entreprises et Administrations</option>
+                        <option value="GEII">Génie Électrique et Informatique Industrielle</option>
+                        <option value="RT">Réseaux et Télécommunications</option>
+                        <option value="STID">Science des Données (STID)</option>
+                    </select>
+                </div>
+
+                <button 
+                    type="submit"
+                    class="w-full py-3 bg-[#C4B89B] text-[#2B3E5F] rounded-lg font-semibold hover:opacity-90 transition-opacity cursor-pointer"
+                >
+                    Consulter les données
+                </button>
+            </form>
+        </div>
+    </section>
+</div>
+{% endblock %}
